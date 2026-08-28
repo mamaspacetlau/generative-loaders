@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extended `cellRadius` to the scattered fields, so `diffusion` and `coalesce` particles shape from circles to squares. Diffusion's dot hardens from a soft gradient into a flat fill as it squares off, so the shape reads at every step.
+
 - Added the `coalesce` image loader, which gathers organic fragments into a unified image plane.
 - Added three image-generation loaders: `diffusion`, `raster`, and `bloom`.
 - Smoothed the `shutter` panel loop and aligned its gallery handoff with the generated image.

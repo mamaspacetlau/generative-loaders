@@ -2,19 +2,19 @@
 
 Accessible React loading states designed for generative interfaces: sixteen animated text reveals, eighteen compact activity indicators, and twelve image-generation placeholders.
 
-[Live gallery](https://generativeloaders.com) · [Documentation](https://generativeloaders.com/docs) · [GitHub](https://github.com/kasturikhanke/generative-loaders) · [Report an issue](https://github.com/kasturikhanke/generative-loaders/issues/new/choose)
+[GitHub](https://github.com/mamaspacetlau/generative-loaders) · [Report an issue](https://github.com/mamaspacetlau/generative-loaders/issues/new/choose)
 
 ## Install
 
 ```bash
-npm install generative-loaders
+npm install @mamaspace/generative-loaders
 ```
 
 The package supports React 18 and newer. Import the stylesheet once near your application root.
 
 ```tsx
-import { ImageLoader, InlineLoader, TextLoader } from "generative-loaders";
-import "generative-loaders/styles.css";
+import { ImageLoader, InlineLoader, TextLoader } from "@mamaspace/generative-loaders";
+import "@mamaspace/generative-loaders/styles.css";
 
 <TextLoader text={streamedText} variant="decode" color="#111111" />
 
@@ -62,7 +62,11 @@ return <TextLoader text={text} variant="cascade" />;
 
 `InlineLoader` accepts `variant`, `size`, `color`, `speed`, `paused`, `className`, and an optional accessible `label`.
 
-`ImageLoader` accepts `variant`, `size`, `color`, `radius`, `speed`, `paused`, `className`, and `label`. Its default label is “Generating image.”
+`ImageLoader` accepts `variant`, `size`, `ratio`, `columns`, `particles`, `spread`, `cellRadius`, `color`, `radius`, `speed`, `paused`, `className`, and `label`. Its default label is “Generating image.”
+
+`columns` sets the density of the grid reveals (`tiles`, `pixel-grid`, `resolution`); rows follow from `ratio` so cells stay square. `particles` sets the count for `diffusion` and `coalesce`. `spread` sets how much of the frame a field covers, from `0.1` to `1`. `cellRadius` shapes a field's own units — grid cells, and the particles of `diffusion` and `coalesce`, which ship round at `"50%"` — separately from `radius`, which rounds the frame. Set `0` for square.
+
+Every prop is adjustable, with a copyable snippet, in the playground app: clone [the repo](https://github.com/mamaspacetlau/generative-loaders), `npm install`, `npm run dev`, then open `/playground`.
 
 All prop and variant types are exported from the package root.
 
@@ -74,7 +78,7 @@ All prop and variant types are exported from the package root.
 - Stable SSR markup and append-aware text updates.
 - Safe fallback for invalid speed values.
 
-Read the [complete documentation](https://generativeloaders.com/docs) for integration examples and troubleshooting.
+Read the [complete documentation](https://github.com/mamaspacetlau/generative-loaders#readme) for integration examples and troubleshooting.
 
 ## License
 

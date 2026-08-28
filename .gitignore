@@ -41,3 +41,8 @@ yarn-error.log*
 /work/
 /artifacts/
 /packages/*/dist/
+
+# agent tooling
+/.serena/
+/docs/superpowers/
+/CLAUDE.md

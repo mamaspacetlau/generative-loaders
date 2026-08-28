@@ -13,7 +13,7 @@ Thanks for helping improve Generative Loaders. Bug fixes, accessibility improvem
 Generative Loaders uses npm workspaces and requires Node.js 22.13 or newer for repository development.
 
 ```bash
-git clone https://github.com/kasturikhanke/generative-loaders.git
+git clone https://github.com/mamaspacetlau/generative-loaders.git
 cd generative-loaders
 npm install
 npm run dev

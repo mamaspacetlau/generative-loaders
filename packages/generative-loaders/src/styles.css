@@ -427,10 +427,12 @@
   --iml-color:currentColor;
   --iml-size:10rem;
   --iml-radius:10%;
+  --iml-ratio:1;
   --iml-duration:2.35s;
   display:inline-grid;
   width:var(--iml-size);
-  height:var(--iml-size);
+  height:auto;
+  aspect-ratio:var(--iml-ratio);
   flex:0 0 auto;
   place-items:center;
   color:var(--iml-color);
@@ -452,8 +454,13 @@
 .iml-bands b { inset:8%; border:1px solid currentColor; opacity:.12; }
 @keyframes iml-band { 0%,14%,100% { opacity:.12; transform:scaleX(.72); } 42%,76% { opacity:.82; transform:scaleX(1); } }
 
-.iml-tiles { display:grid!important; grid-template-columns:repeat(4,1fr); gap:3%; padding:7%; }
-.iml-tiles i { position:relative; width:100%; height:100%; border-radius:9%; background:color-mix(in srgb,currentColor 68%,transparent); animation:iml-tile var(--iml-duration) cubic-bezier(.65,0,.35,1) infinite; animation-delay:var(--iml-delay); }
+/* Two different percentage bases to correct for. Padding resolves against width on
+   all four sides, which would squash the grid's content box away from the frame
+   ratio and stop rows from squaring the cells — so the vertical half is divided back
+   out. Row-gap resolves against height and column-gap against width, so the row half
+   is multiplied up to keep both gaps equal in absolute terms. */
+.iml-tiles { display:grid!important; grid-template-columns:repeat(var(--iml-columns,4),1fr); grid-template-rows:repeat(var(--iml-rows,4),1fr); gap:calc(3% * var(--iml-ratio,1)) 3%; padding:calc(var(--iml-inset,7%) / var(--iml-ratio,1)) var(--iml-inset,7%); }
+.iml-tiles i { position:relative; width:100%; height:100%; border-radius:var(--iml-cell-radius,9%); background:color-mix(in srgb,currentColor 68%,transparent); animation:iml-tile var(--iml-duration) cubic-bezier(.65,0,.35,1) infinite; animation-delay:var(--iml-delay); }
 @keyframes iml-tile { 0%,14%,100% { opacity:.1; transform:scale(.76); } 44%,76% { opacity:.72; transform:scale(1); } }
 
 .iml-scan { inset:7%!important; overflow:hidden; border:1px solid color-mix(in srgb,currentColor 25%,transparent); }
@@ -464,30 +471,39 @@
 @keyframes iml-scan-line { 0%,14% { top:0; opacity:0; } 22% { opacity:.72; } 54% { top:calc(100% - 1px); opacity:.72; } 72%,100% { top:calc(100% - 1px); opacity:0; } }
 @keyframes iml-scan-frame { 0%,100% { transform:scale(.94); opacity:.1; } 54%,78% { transform:scale(1); opacity:.32; } }
 
-.iml-pixel-grid { display:grid!important; grid-template-columns:repeat(4,1fr); gap:2%; padding:7%; }
-.iml-pixel-grid i { position:relative; width:100%; height:100%; background:color-mix(in srgb,currentColor 66%,transparent); animation:iml-pixel var(--iml-duration) cubic-bezier(.65,0,.35,1) infinite; animation-delay:var(--iml-delay); }
-@keyframes iml-pixel { 0%,14%,100% { opacity:.06; transform:translate(calc((var(--iml-x) - 1.5) * 7%),calc((var(--iml-y) - 1.5) * 7%)) scale(.72); border-radius:12%; } 44%,76% { opacity:calc(.34 + (var(--iml-x) + var(--iml-y)) * .045); transform:translate(0,0) scale(1); border-radius:2%; } }
+.iml-pixel-grid { display:grid!important; grid-template-columns:repeat(var(--iml-columns,4),1fr); grid-template-rows:repeat(var(--iml-rows,4),1fr); gap:calc(2% * var(--iml-ratio,1)) 2%; padding:calc(var(--iml-inset,7%) / var(--iml-ratio,1)) var(--iml-inset,7%); }
+.iml-pixel-grid i { position:relative; width:100%; height:100%; border-radius:var(--iml-cell-radius,12%); background:color-mix(in srgb,currentColor 66%,transparent); animation:iml-pixel var(--iml-duration) cubic-bezier(.65,0,.35,1) infinite; animation-delay:var(--iml-delay); }
+@keyframes iml-pixel { 0%,14%,100% { opacity:.06; transform:translate(var(--iml-shift-x,0),var(--iml-shift-y,0)) scale(.72); } 44%,76% { opacity:calc(.34 + var(--iml-depth,.5) * .27); transform:translate(0,0) scale(1); } }
 
-.iml-resolution { display:grid!important; grid-template-columns:repeat(6,1fr); gap:2%; padding:8%; background:color-mix(in srgb,currentColor 3%,transparent); }
-.iml-resolution i { position:relative; width:100%; height:100%; border-radius:16%; background:color-mix(in srgb,currentColor var(--iml-tone),transparent); opacity:.1; transform:scale(.9); animation:iml-resolution var(--iml-duration) cubic-bezier(.4,0,.2,1) infinite; animation-delay:var(--iml-delay); }
-@keyframes iml-resolution { 0%,18%,100% { opacity:.1; transform:scale(.9); filter:blur(.35px); } 46%,70% { opacity:.82; transform:scale(1); filter:blur(0); } 84% { opacity:.26; transform:scale(.96); filter:blur(0); } }
+.iml-resolution { display:grid!important; grid-template-columns:repeat(var(--iml-columns,6),1fr); grid-template-rows:repeat(var(--iml-rows,6),1fr); gap:calc(2% * var(--iml-ratio,1)) 2%; padding:calc(var(--iml-inset,8%) / var(--iml-ratio,1)) var(--iml-inset,8%); background:color-mix(in srgb,currentColor 3%,transparent); }
+.iml-resolution i { position:relative; width:100%; height:100%; border-radius:var(--iml-cell-radius,16%); background:color-mix(in srgb,currentColor var(--iml-tone),transparent); opacity:.1; transform:scale(.9); animation:iml-resolution var(--iml-duration) cubic-bezier(.4,0,.2,1) infinite; animation-delay:var(--iml-delay); }
+@keyframes iml-resolution { 0%,18%,100% { opacity:.1; transform:scale(.9); } 46%,70% { opacity:.82; transform:scale(1); } 84% { opacity:.26; transform:scale(.96); } }
 
 .iml-coalesce { inset:7%!important; }
-.iml-coalesce i { left:var(--iml-start-x); top:var(--iml-start-y); width:var(--iml-particle-size); aspect-ratio:1; border-radius:50%; background:currentColor; animation:iml-coalesce-flow calc(var(--iml-duration) * .88) linear infinite; animation-delay:var(--iml-delay); }
-.iml-coalesce b { left:48.4%; top:48.4%; width:3.2%; aspect-ratio:1; border-radius:50%; background:currentColor; box-shadow:0 0 calc(var(--iml-size) * .035) color-mix(in srgb,currentColor 22%,transparent); animation:iml-coalesce-core calc(var(--iml-duration) * .88) ease-in-out infinite; }
+/* Percentage widths resolve against the frame's width alone, so dividing by the
+   ratio keeps a dot tied to the smaller dimension instead of ballooning on a wide
+   frame. At a square frame the divisor is 1 and nothing changes. */
+.iml-coalesce i { left:var(--iml-start-x); top:var(--iml-start-y); width:calc(var(--iml-particle-size) / max(1,var(--iml-ratio,1))); aspect-ratio:1; border-radius:var(--iml-cell-radius,50%); background:currentColor; animation:iml-coalesce-flow calc(var(--iml-duration) * .88) linear infinite; animation-delay:var(--iml-delay); }
+.iml-coalesce b { left:48.4%; top:48.4%; width:calc(3.2% / max(1,var(--iml-ratio,1))); aspect-ratio:1; border-radius:50%; background:currentColor; box-shadow:0 0 calc(var(--iml-size) * .035) color-mix(in srgb,currentColor 22%,transparent); animation:iml-coalesce-core calc(var(--iml-duration) * .88) ease-in-out infinite; }
 @keyframes iml-coalesce-flow { 0% { left:var(--iml-start-x); top:var(--iml-start-y); opacity:0; transform:translate(-50%,-50%) scale(.35); } 14% { opacity:.26; transform:translate(-50%,-50%) scale(.62); } 56% { left:var(--iml-mid-x); top:var(--iml-mid-y); opacity:var(--iml-particle-opacity); transform:translate(-50%,-50%) scale(.86); } 86% { left:var(--iml-end-x); top:var(--iml-end-y); opacity:var(--iml-particle-opacity); transform:translate(-50%,-50%) scale(1); } 100% { left:50%; top:50%; opacity:0; transform:translate(-50%,-50%) scale(.12); } }
 @keyframes iml-coalesce-core { 0%,100% { opacity:.46; transform:scale(.76); } 82% { opacity:.9; transform:scale(1.08); } }
 
 .iml-diffusion { inset:7%!important; }
-.iml-diffusion i { left:var(--iml-x); top:var(--iml-y); width:var(--iml-dot-size); aspect-ratio:1; border-radius:8%; background:currentColor; animation:iml-diffusion var(--iml-duration) ease-in-out infinite; animation-delay:var(--iml-delay); }
-@keyframes iml-diffusion { 0%,100% { opacity:.06; filter:blur(2px); transform:translate(-50%,-50%) scale(.35); } 38% { opacity:.7; filter:blur(0); transform:translate(-50%,-50%) scale(1); } 68% { opacity:.2; filter:blur(.5px); transform:translate(-50%,-50%) scale(.64); } }
+/* Shape and fill move together: at a 50% radius this is the shipped soft dot, and as
+   the corners square off the gradient hardens to a flat fill, so the particle reads as
+   a pixel instead of a circle wearing square corners it never paints into. */
+.iml-diffusion i { left:var(--iml-x); top:var(--iml-y); width:calc(var(--iml-dot-size) / max(1,var(--iml-ratio,1))); aspect-ratio:1; border-radius:var(--iml-cell-radius,50%); background:radial-gradient(circle at 50% 50%,currentColor calc(34% + var(--iml-dot-hard,0) * 66%),color-mix(in srgb,currentColor 55%,transparent) calc(60% + var(--iml-dot-hard,0) * 40%),transparent calc(78% + var(--iml-dot-hard,0) * 63%)); animation:iml-diffusion var(--iml-duration) ease-in-out infinite; animation-delay:var(--iml-delay); }
+@keyframes iml-diffusion { 0%,100% { opacity:.06; transform:translate(-50%,-50%) scale(.35); } 38% { opacity:.7; transform:translate(-50%,-50%) scale(1); } 68% { opacity:.2; transform:translate(-50%,-50%) scale(.64); } }
 
 .iml-raster { display:grid!important; grid-template-rows:repeat(8,1fr); gap:4%; padding:8%; }
 .iml-raster i { position:relative; width:100%; height:100%; border-radius:2px; background:currentColor; transform-origin:left; animation:iml-raster var(--iml-duration) cubic-bezier(.65,0,.35,1) infinite; animation-delay:var(--iml-delay); }
 .iml-raster i:nth-child(even) { transform-origin:right; }
 @keyframes iml-raster { 0%,12%,100% { opacity:.06; transform:scaleX(.12); } 46%,72% { opacity:.64; transform:scaleX(1); } }
 
-.iml-bloom { inset:7%!important; overflow:hidden; }
+/* Bloom's rings are true circles, so it holds a centred square rather than
+   stretching into ellipses. The width resolves to 86% of whichever dimension is
+   smaller, which is exactly the old inset:7% on a square frame. */
+.iml-bloom { inset:50% auto auto 50%!important; width:calc(86% / max(1,var(--iml-ratio,1))); aspect-ratio:1; transform:translate(-50%,-50%); overflow:hidden; }
 .iml-bloom i,.iml-bloom b,.iml-bloom em { border-radius:50%; }
 .iml-bloom i { inset:8%; border:1px solid color-mix(in srgb,currentColor 32%,transparent); animation:iml-bloom-ring var(--iml-duration) cubic-bezier(.22,1,.36,1) infinite; }
 .iml-bloom b { inset:25%; background:color-mix(in srgb,currentColor 18%,transparent); box-shadow:0 0 calc(var(--iml-size) * .12) color-mix(in srgb,currentColor 22%,transparent); animation:iml-bloom-fill var(--iml-duration) ease-in-out infinite; }

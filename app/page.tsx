@@ -1,10 +1,11 @@
 "use client";
 
-import { ImageLoader, InlineLoader, TextLoader, type ImageLoaderVariant, type InlineLoaderVariant, type TextLoaderVariant } from "generative-loaders";
+import { ImageLoader, InlineLoader, TextLoader, type ImageLoaderVariant, type InlineLoaderVariant, type TextLoaderVariant } from "@mamaspace/generative-loaders";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { BrandMark } from "./components/brand-mark";
 import { GitHubButton } from "./components/github-button";
+import { ImageReveal, revealDuration } from "./components/image-reveal";
 
 const sampleText = "Ideas arrive quietly,\nthen become something clear.";
 
@@ -63,28 +64,9 @@ const imageLoaders: Array<{ id: ImageLoaderVariant; name: string }> = [
   { id: "shutter", name: "Shutter" },
 ];
 
-const resolveCells = Array.from({ length: 16 }, (_, index) => ({
-  index,
-  x: index % 4,
-  y: Math.floor(index / 4),
-}));
-
-const resolutionResolveCells = Array.from({ length: 36 }, (_, index) => ({
-  index,
-  x: index % 6,
-  y: Math.floor(index / 6),
-}));
-
-const diffusionResolveCells = Array.from({ length: 25 }, (_, index) => ({
-  index,
-  x: index % 5,
-  y: Math.floor(index / 5),
-  delay: ((index * 7) % 25) * .022,
-}));
-
 const speeds = [0.75, 1, 1.5];
 const spring = { type: "spring" as const, stiffness: 340, damping: 30 };
-const installCommand = "npm install generative-loaders";
+const installCommand = "npm install @mamaspace/generative-loaders";
 type Theme = "light" | "dark";
 type LoaderCollection = "text" | "inline" | "image";
 type HomepageView = "loaders" | "in-use";
@@ -140,18 +122,18 @@ function CopyButton({ value, label = "Copy", className = "", ariaLabel, iconOnly
 }
 
 function loaderCode(collection: LoaderCollection, variant: string) {
-  if (collection === "text") return `import { TextLoader } from "generative-loaders";
-import "generative-loaders/styles.css";
+  if (collection === "text") return `import { TextLoader } from "@mamaspace/generative-loaders";
+import "@mamaspace/generative-loaders/styles.css";
 
 <TextLoader text={text} variant="${variant}" />`;
 
-  if (collection === "inline") return `import { InlineLoader } from "generative-loaders";
-import "generative-loaders/styles.css";
+  if (collection === "inline") return `import { InlineLoader } from "@mamaspace/generative-loaders";
+import "@mamaspace/generative-loaders/styles.css";
 
 <InlineLoader variant="${variant}" size={24} />`;
 
-  return `import { ImageLoader } from "generative-loaders";
-import "generative-loaders/styles.css";
+  return `import { ImageLoader } from "@mamaspace/generative-loaders";
+import "@mamaspace/generative-loaders/styles.css";
 
 <ImageLoader variant="${variant}" size={192} label="Generating image" />`;
 }
@@ -203,27 +185,6 @@ function StreamingDemo({ text, variant, color, speed, paused, phase = 0, immedia
   </motion.span>;
 }
 
-function ImageResolveVisual({ variant }: { variant: ImageLoaderVariant }) {
-  if (variant === "skeleton") return <span className="image-resolve-preview" />;
-  if (variant === "bands") return <span className="image-resolve-bands">{Array.from({ length: 3 }, (_, index) => <i key={index} style={{ "--resolve-i": index, "--resolve-position": `${index * 50}%`, "--resolve-offset": index % 2 === 0 ? "-12%" : "12%" } as React.CSSProperties} />)}</span>;
-  if (variant === "tiles") return <span className="image-resolve-tiles">{resolveCells.map(({ index, x, y }) => {
-    const ring = Math.abs(x - 1.5) + Math.abs(y - 1.5) - 1;
-    return <i key={index} style={{ "--resolve-position-x": `${x * 33.333}%`, "--resolve-position-y": `${y * 33.333}%`, "--resolve-ring": ring } as React.CSSProperties} />;
-  })}</span>;
-  if (variant === "pixel-grid") return <span className="image-resolve-pixel-grid">{resolveCells.map(({ index, x, y }) => <i key={index} style={{ "--resolve-x": x, "--resolve-y": y, "--resolve-position-x": `${x * 33.333}%`, "--resolve-position-y": `${y * 33.333}%`, "--resolve-delay": `${(x + y) * .045}s` } as React.CSSProperties} />)}</span>;
-  if (variant === "scan") return <span className="image-resolve-scan"><i /><b /></span>;
-  if (variant === "resolution") return <span className="image-resolve-resolution">{resolutionResolveCells.map(({ index, x, y }) => {
-    const ring = Math.abs(x - 2.5) + Math.abs(y - 2.5) - 1;
-    return <i key={index} style={{ "--resolve-position-x": `${x * 20}%`, "--resolve-position-y": `${y * 20}%`, "--resolve-ring": ring } as React.CSSProperties} />;
-  })}</span>;
-  if (variant === "coalesce") return <span className="image-resolve-preview" />;
-  if (variant === "diffusion") return <span className="image-resolve-diffusion">{diffusionResolveCells.map(({ index, x, y, delay }) => <i key={index} style={{ "--resolve-position-x": `${x * 25}%`, "--resolve-position-y": `${y * 25}%`, "--resolve-delay": `${delay}s` } as React.CSSProperties} />)}</span>;
-  if (variant === "raster") return <span className="image-resolve-raster">{Array.from({ length: 8 }, (_, index) => <i key={index} style={{ "--resolve-i": index } as React.CSSProperties} />)}</span>;
-  if (variant === "bloom") return <span className="image-resolve-bloom" />;
-  if (variant === "focus") return <span className="image-resolve-focus" />;
-  return <span className="image-resolve-shutter"><i /><i /></span>;
-}
-
 function ImageLoaderDemo({ variant, color, speed, paused }: {
   variant: ImageLoaderVariant;
   color: string;
@@ -239,10 +200,14 @@ function ImageLoaderDemo({ variant, color, speed, paused }: {
   useEffect(() => {
     if (paused || reduceMotion) return;
     const nextPhase = phase === "loading" ? "resolving" : phase === "resolving" ? "loaded" : "loading";
-    const phaseDuration = phase === "loading" ? (isDirectionalResolve ? 2350 : 2300) : phase === "resolving" ? resolveDuration * 1000 : 1800;
-    const timer = window.setTimeout(() => setPhase(nextPhase), phaseDuration / speed);
+    // The resolve layer's outer cells start after its declared duration, so the phase
+    // has to run to the last cell's finish or the reveal is cut off part-assembled.
+    const phaseDuration = phase === "resolving"
+      ? revealDuration(variant, { base: resolveDuration / speed }) * 1000
+      : (phase === "loading" ? (isDirectionalResolve ? 2350 : 2300) : 1800) / speed;
+    const timer = window.setTimeout(() => setPhase(nextPhase), phaseDuration);
     return () => window.clearTimeout(timer);
-  }, [isDirectionalResolve, paused, phase, reduceMotion, resolveDuration, speed]);
+  }, [isDirectionalResolve, paused, phase, reduceMotion, resolveDuration, speed, variant]);
 
   return <span className="image-demo-stage" data-phase={visiblePhase} data-paused={paused ? "true" : "false"} data-variant={variant}>
     <AnimatePresence initial={false} mode="sync">
@@ -250,7 +215,7 @@ function ImageLoaderDemo({ variant, color, speed, paused }: {
         <ImageLoader variant={variant} size="100%" radius={13} speed={speed} color={color} paused={paused} label={`${variant} image generation`} />
       </motion.span>}
       {visiblePhase === "resolving" && <motion.span className={`image-resolve-layer image-resolve-layer-${variant}`} key="resolving" role="status" aria-label="Resolving image" initial={{ opacity: isDirectionalResolve ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: (isDirectionalResolve ? .1 : .16) / speed }} style={{ "--resolve-duration": `${resolveDuration / speed}s` } as React.CSSProperties}>
-        <ImageResolveVisual variant={variant} />
+        <ImageReveal variant={variant} />
       </motion.span>}
     </AnimatePresence>
     <motion.img className="image-demo-result" src="/image-loader-sample.png" alt="Generated abstract artwork" style={{ opacity: visiblePhase === "loaded" ? 1 : 0 }} />
@@ -410,7 +375,7 @@ function SiteFooter() {
 
       <div className="footer-editorial-meta">
         <p>Created by Kasturi Khanke</p>
-        <nav aria-label="Footer links"><a href="https://github.com/kasturikhanke/generative-loaders">GitHub ↗</a><a href="#top">Back to top ↑</a></nav>
+        <nav aria-label="Footer links"><a href="/playground">Playground ↗</a><a href="https://github.com/mamaspacetlau/generative-loaders">GitHub ↗</a><a href="#top">Back to top ↑</a></nav>
       </div>
     </div>
   </footer>;
@@ -472,7 +437,7 @@ export default function Home() {
   return <main className="gallery-home" id="top">
     <nav className="nav shell">
       <a className="brand" href="#top"><BrandMark />Generative Loaders</a>
-      <div className="nav-links"><a href="#loaders">Loaders</a><a href="/docs">Docs</a></div>
+      <div className="nav-links"><a href="#loaders">Loaders</a><a href="/playground">Playground</a><a href="/docs">Docs</a></div>
       <div className="nav-actions">
         <GitHubButton compact />
         <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}><ThemeIcon theme={theme} /></button>

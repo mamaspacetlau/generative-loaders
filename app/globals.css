@@ -275,11 +275,31 @@ a { color:inherit; }
 @keyframes image-resolve-skeleton { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
 @keyframes image-resolve-skeleton-line { 0% { left:0; opacity:.2; } 92% { left:calc(100% - 1px); opacity:1; } 100% { left:calc(100% - 1px); opacity:0; } }
 
-.image-resolve-bands i { left:0; width:100%; height:33.334%; top:calc(var(--resolve-i) * 33.333%); background:url("/image-loader-sample.png") center var(--resolve-position)/100% 300%; opacity:0; transform:translateX(var(--resolve-offset)); animation:image-resolve-band var(--resolve-duration) cubic-bezier(.22,1,.36,1) forwards; animation-delay:calc(var(--resolve-i) * .07s); }
+.image-resolve-bands i { left:0; width:100%; height:var(--resolve-height,33.334%); top:var(--resolve-top,0); overflow:hidden; opacity:0; transform:translateX(var(--resolve-offset)); animation:image-resolve-band var(--resolve-duration) cubic-bezier(.22,1,.36,1) forwards; animation-delay:var(--resolve-delay); }
 @keyframes image-resolve-band { 0%,8% { opacity:0; transform:translateX(var(--resolve-offset)); } 48%,100% { opacity:1; transform:translateX(0); } }
 
-.image-resolve-tiles,.image-resolve-pixel-grid { display:grid!important; grid-template-columns:repeat(4,1fr); }
-.image-resolve-tiles i,.image-resolve-pixel-grid i { position:relative; width:100%; height:100%; background-image:url("/image-loader-sample.png"); background-size:400% 400%; background-position:var(--resolve-position-x) var(--resolve-position-y); opacity:0; animation-delay:var(--resolve-delay); animation-fill-mode:forwards; }
+/* Every sliced reveal shows the result through a window. The layer inside each cell
+   is the full frame, cover-cropped exactly as the delivered <img> is, then shifted so
+   the cell's own slice lands in view. Painting the image against the frame rather
+   than the cell is what stops it being stretched to the grid's shape. */
+.image-resolve-tiles i::before,
+.image-resolve-pixel-grid i::before,
+.image-resolve-resolution i::before,
+.image-resolve-diffusion i::before,
+.image-resolve-raster i::before,
+.image-resolve-bands i::before,
+.image-resolve-shutter i::before {
+  content:"";
+  position:absolute;
+  left:calc(var(--resolve-x,0) * -100%);
+  top:calc(var(--resolve-y,0) * -100%);
+  width:calc(var(--resolve-columns,1) * 100%);
+  height:calc(var(--resolve-rows,1) * 100%);
+  background:url("/image-loader-sample.png") center/cover;
+}
+
+.image-resolve-tiles,.image-resolve-pixel-grid { display:grid!important; grid-template-columns:repeat(var(--resolve-columns,4),1fr); grid-template-rows:repeat(var(--resolve-rows,4),1fr); }
+.image-resolve-tiles i,.image-resolve-pixel-grid i { position:relative; width:100%; height:100%; overflow:hidden; opacity:0; animation-delay:var(--resolve-delay); animation-fill-mode:forwards; }
 .image-resolve-tiles i { transform-origin:center; animation-name:image-resolve-tile; animation-duration:calc(var(--resolve-duration) * .66); animation-timing-function:cubic-bezier(.65,0,.35,1); animation-delay:calc(var(--resolve-ring) * var(--resolve-duration) * .16); }
 @keyframes image-resolve-tile { from { opacity:0; transform:scale(.76); } to { opacity:1; transform:scale(1); } }
 .image-resolve-pixel-grid i { animation-name:image-resolve-pixel; animation-duration:var(--resolve-duration); animation-timing-function:steps(4,end); }
@@ -290,20 +310,27 @@ a { color:inherit; }
 @keyframes image-resolve-scan { from { clip-path:inset(0 0 100% 0); } to { clip-path:inset(0); } }
 @keyframes image-resolve-scan-line { 0% { top:0; opacity:.2; } 92% { top:calc(100% - 1px); opacity:1; } 100% { top:calc(100% - 1px); opacity:0; } }
 
-.image-resolve-resolution { display:grid!important; grid-template-columns:repeat(6,1fr); background:#202126; }
-.image-resolve-resolution i { position:relative; width:100%; height:100%; background-image:url("/image-loader-sample.png"); background-size:600% 600%; background-position:var(--resolve-position-x) var(--resolve-position-y); opacity:0; transform:scale(.76); filter:saturate(.72) blur(1px); animation:image-resolve-resolution-slice calc(var(--resolve-duration) * .72) cubic-bezier(.22,1,.36,1) forwards; animation-delay:calc(var(--resolve-ring) * var(--resolve-duration) * .055); }
-@keyframes image-resolve-resolution-slice { 0%,10% { opacity:0; transform:scale(.76); filter:saturate(.72) blur(1px); } 48% { opacity:1; } 100% { opacity:1; transform:scale(1.001); filter:saturate(1) blur(0); } }
+.image-resolve-resolution { display:grid!important; grid-template-columns:repeat(var(--resolve-columns,6),1fr); grid-template-rows:repeat(var(--resolve-rows,6),1fr); background:#202126; }
+.image-resolve-resolution i { position:relative; width:100%; height:100%; overflow:hidden; opacity:0; transform:scale(.76); filter:saturate(.72) blur(5px); animation:image-resolve-resolution-slice calc(var(--resolve-duration) * .72) cubic-bezier(.22,1,.36,1) forwards; animation-delay:calc(var(--resolve-ring) * var(--resolve-duration) * .055); }
+/* Resolves the way a low-resolution pass sharpens: blurred and desaturated, clearing
+   through a soft midpoint rather than snapping. */
+/* Same reasoning as diffusion: the slice settles onto exactly the geometry the
+   delivered <img> has, rather than resting a fraction oversized. */
+@keyframes image-resolve-resolution-slice { 0%,10% { opacity:0; transform:scale(.76); filter:saturate(.72) blur(5px); } 48% { opacity:1; filter:saturate(.86) blur(1.6px); } 92% { opacity:1; transform:scale(1.001); filter:saturate(1) blur(0); } 100% { opacity:1; transform:scale(1); filter:saturate(1) blur(0); } }
 
 .image-resolve-layer-coalesce { overflow:visible!important; background:#202126; }
 .image-resolve-layer-coalesce::before { content:""; position:absolute; inset:0; background:url("/image-loader-sample.png") center/cover; opacity:.12; filter:blur(14px) saturate(.7); transform:scale(1.045); -webkit-mask-image:radial-gradient(circle,#000 0 34%,rgb(0 0 0 / .92) 46%,transparent 70%); -webkit-mask-position:center; -webkit-mask-repeat:no-repeat; -webkit-mask-size:7% 7%; mask-image:radial-gradient(circle,#000 0 34%,rgb(0 0 0 / .92) 46%,transparent 70%); mask-position:center; mask-repeat:no-repeat; mask-size:7% 7%; animation:image-resolve-coalesce-image var(--resolve-duration) cubic-bezier(.16,1,.3,1) forwards; }
 @keyframes image-resolve-coalesce-image { 0%,12% { opacity:.12; filter:blur(14px) saturate(.7); transform:scale(1.045); -webkit-mask-size:7% 7%; mask-size:7% 7%; } 100% { opacity:1; filter:blur(0) saturate(1); transform:scale(1); -webkit-mask-size:230% 230%; mask-size:230% 230%; } }
 
-.image-resolve-diffusion { display:grid!important; grid-template-columns:repeat(5,1fr); }
-.image-resolve-diffusion i { position:relative; width:100%; height:100%; background-image:url("/image-loader-sample.png"); background-size:500% 500%; background-position:var(--resolve-position-x) var(--resolve-position-y); opacity:0; filter:blur(5px); transform:scale(.72); animation:image-resolve-diffusion calc(var(--resolve-duration) * .82) cubic-bezier(.22,1,.36,1) forwards; animation-delay:var(--resolve-delay); }
-@keyframes image-resolve-diffusion { 0%,12% { opacity:0; filter:blur(5px); transform:scale(.72); } 100% { opacity:1; filter:blur(0); transform:scale(1.01); } }
+.image-resolve-diffusion { display:grid!important; grid-template-columns:repeat(var(--resolve-columns,5),1fr); grid-template-rows:repeat(var(--resolve-rows,5),1fr); }
+.image-resolve-diffusion i { position:relative; width:100%; height:100%; overflow:hidden; opacity:0; filter:blur(5px); transform:scale(.72); animation:image-resolve-diffusion calc(var(--resolve-duration) * .82) cubic-bezier(.22,1,.36,1) forwards; animation-delay:var(--resolve-delay); }
+/* Settles a hair past full size and back, so the cell lands on exactly the geometry
+   the delivered <img> has. Holding the 1.01 overshoot to the end left every cell 1%
+   oversized, and the swap to the image popped. */
+@keyframes image-resolve-diffusion { 0%,12% { opacity:0; filter:blur(5px); transform:scale(.72); } 88% { opacity:1; filter:blur(0); transform:scale(1.01); } 100% { opacity:1; filter:blur(0); transform:scale(1); } }
 
-.image-resolve-raster { display:grid!important; grid-template-rows:repeat(8,1fr); }
-.image-resolve-raster i { position:relative; width:100%; height:100%; background-image:url("/image-loader-sample.png"); background-size:100% 800%; background-position:center calc(var(--resolve-i) * 14.2857%); opacity:0; transform:scaleX(.18); transform-origin:left; animation:image-resolve-raster calc(var(--resolve-duration) * .65) cubic-bezier(.65,0,.35,1) forwards; animation-delay:calc(var(--resolve-i) * .018s); }
+.image-resolve-raster { display:grid!important; grid-template-rows:repeat(var(--resolve-rows,8),1fr); }
+.image-resolve-raster i { position:relative; width:100%; height:100%; overflow:hidden; opacity:0; transform:scaleX(.18); transform-origin:left; animation:image-resolve-raster calc(var(--resolve-duration) * .65) cubic-bezier(.65,0,.35,1) forwards; animation-delay:var(--resolve-delay); }
 .image-resolve-raster i:nth-child(even) { transform-origin:right; }
 @keyframes image-resolve-raster { from { opacity:0; transform:scaleX(.18); } to { opacity:1; transform:scaleX(1); } }
 
@@ -313,9 +340,9 @@ a { color:inherit; }
 .image-resolve-focus { background:url("/image-loader-sample.png") center/cover; animation:image-resolve-focus var(--resolve-duration) cubic-bezier(.16,1,.3,1) forwards; }
 @keyframes image-resolve-focus { 0% { opacity:.45; filter:blur(10px); transform:scale(1.07); } 100% { opacity:1; filter:blur(0); transform:scale(1); } }
 
-.image-resolve-shutter i { top:0; width:50%; height:100%; background-image:url("/image-loader-sample.png"); background-size:200% 100%; will-change:transform,opacity; animation-duration:var(--resolve-duration); animation-timing-function:cubic-bezier(.22,1,.36,1); animation-fill-mode:forwards; }
-.image-resolve-shutter i:first-child { left:0; background-position:left center; transform:translateX(-22%) scale(1.035); animation-name:image-resolve-shutter-left; }
-.image-resolve-shutter i:last-child { right:0; background-position:right center; transform:translateX(22%) scale(1.035); animation-name:image-resolve-shutter-right; }
+.image-resolve-shutter i { top:0; width:50%; height:100%; overflow:hidden; will-change:transform,opacity; animation-duration:var(--resolve-duration); animation-timing-function:cubic-bezier(.22,1,.36,1); animation-fill-mode:forwards; }
+.image-resolve-shutter i:first-child { left:0; transform:translateX(-22%) scale(1.035); animation-name:image-resolve-shutter-left; }
+.image-resolve-shutter i:last-child { right:0; transform:translateX(22%) scale(1.035); animation-name:image-resolve-shutter-right; }
 @keyframes image-resolve-shutter-left { 0% { opacity:.18; transform:translateX(-22%) scale(1.035); } 72% { opacity:1; transform:translateX(1.25%) scale(1.006); } 100% { opacity:1; transform:translateX(0) scale(1); } }
 @keyframes image-resolve-shutter-right { 0% { opacity:.18; transform:translateX(22%) scale(1.035); } 72% { opacity:1; transform:translateX(-1.25%) scale(1.006); } 100% { opacity:1; transform:translateX(0) scale(1); } }
 
@@ -542,3 +569,62 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible 
   .footer-editorial-meta { grid-template-columns:1fr; gap:18px; }
   .footer-editorial-meta nav { width:100%; justify-self:start; justify-content:space-between; }
 }
+
+/* Playground */
+.pg-layout { display:grid; grid-template-columns:320px minmax(0,1fr); gap:44px; align-items:start; padding-top:44px; padding-bottom:120px; }
+.pg-controls { position:sticky; top:30px; display:grid; gap:14px; }
+.pg-field { display:grid; gap:12px; margin:0; padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.pg-field legend { padding:0 6px; margin-left:-6px; color:var(--soft); font:9px var(--font-geist-mono),monospace; letter-spacing:.08em; text-transform:uppercase; }
+.pg-field[data-inactive="true"] { opacity:.55; }
+.pg-variants { display:flex; flex-wrap:wrap; gap:6px; }
+.pg-chip { padding:6px 9px; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); color:var(--muted); font-size:10px; cursor:pointer; transition:background-color .15s ease,color .15s ease; }
+.pg-chip:hover { background:var(--control); color:var(--ink); }
+.pg-chip[aria-pressed="true"] { border-color:var(--ink); background:var(--ink); color:var(--button-ink); }
+.pg-row { display:grid; grid-template-columns:58px minmax(0,1fr) 58px; align-items:center; gap:10px; font-size:11px; color:var(--muted); }
+.pg-row>span { color:var(--muted); }
+.pg-row output { color:var(--ink); font:10px var(--font-geist-mono),monospace; text-align:right; }
+.pg-row-inline { grid-template-columns:16px 1fr; }
+.pg-row input[type="text"] { grid-column:2 / -1; min-width:0; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); font:11px var(--font-geist-mono),monospace; }
+.pg-row input[type="range"] { width:100%; accent-color:var(--ink); }
+.pg-row input[type="color"] { width:100%; height:28px; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--surface-soft); cursor:pointer; }
+.pg-row input[type="checkbox"] { width:15px; height:15px; accent-color:var(--ink); }
+.pg-row input:disabled { cursor:not-allowed; opacity:.5; }
+.pg-hint { margin:0; color:var(--soft); font-size:10px; line-height:1.6; }
+.pg-hint code { font-family:var(--font-geist-mono),monospace; }
+.pg-hint strong { color:var(--ink); }
+.pg-output { min-width:0; display:grid; gap:40px; }
+.pg-stage { display:grid; gap:16px; justify-items:center; padding:52px 24px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); }
+.pg-stage-frame { display:grid; place-items:center; min-height:200px; }
+.pg-readout { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0; }
+.pg-readout span { padding:5px 9px; border:1px solid var(--line); border-radius:5px; background:var(--surface); color:var(--muted); font:9px var(--font-geist-mono),monospace; }
+.pg-snippet-head { display:flex; align-items:center; justify-content:space-between; }
+.pg-snippet-head strong { font-size:11px; }
+.pg-snippet .docs-code { margin:12px 0 0; }
+.pg-ratios h2 { margin:0 0 10px; font-size:22px; letter-spacing:-.03em; }
+.pg-ratios>p { margin:0 0 24px; color:var(--muted); font-size:12px; line-height:1.7; }
+.pg-ratio-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:16px; }
+.pg-ratio-cell { display:grid; gap:10px; margin:0; padding:18px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.pg-ratio-frame { display:grid; place-items:center; min-height:180px; }
+.pg-ratio-cell figcaption { display:flex; justify-content:center; gap:8px; color:var(--soft); font:9px var(--font-geist-mono),monospace; }
+.pg-ratio-cell figcaption strong { color:var(--ink); }
+
+@media (max-width:900px) {
+  .pg-layout { grid-template-columns:1fr; gap:32px; }
+  .pg-controls { position:static; }
+}
+
+.pg-frame { position:relative; overflow:hidden; }
+.pg-frame-layer { position:absolute; inset:0; display:grid; place-items:center; opacity:0; transition:opacity .45s cubic-bezier(.4,0,.2,1); }
+.pg-frame-layer[data-visible="true"] { opacity:1; }
+/* Scoped to the playground on purpose: on the homepage the same layer's opacity is
+   driven frame by frame by motion, and a transition would fight those writes. */
+.pg-frame .image-resolve-layer { transition:opacity .3s cubic-bezier(.4,0,.2,1); }
+.pg-frame .image-resolve-layer[data-visible="false"] { opacity:0; }
+.pg-frame-image { display:block; width:100%; height:100%; object-fit:cover; }
+.pg-readout span[data-state="resolving"],
+.pg-readout span[data-state="delivered"] { border-color:var(--ink); color:var(--ink); }
+@media (prefers-reduced-motion:reduce) {
+  .pg-frame-layer,.pg-frame .image-resolve-layer { transition:none; }
+}
+.pg-chip:disabled { opacity:.45; cursor:not-allowed; }
+.pg-chip:disabled:hover { background:var(--surface-soft); color:var(--muted); }

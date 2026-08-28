@@ -14,7 +14,7 @@ export default function DocsPage() {
   return <main className="docs-page" id="top">
     <nav className="nav shell docs-nav">
       <Link className="brand" href="/"><BrandMark />Generative Loaders</Link>
-      <div className="nav-links"><a href="#quick-start">Quick start</a><a href="#components">Components</a><a href="#accessibility">Accessibility</a></div>
+      <div className="nav-links"><a href="#quick-start">Quick start</a><a href="#components">Components</a><a href="#accessibility">Accessibility</a><Link href="/playground">Playground</Link></div>
       <div className="nav-actions"><GitHubButton compact /><Link className="nav-install" href="/#contexts">Examples <span>↗</span></Link></div>
     </nav>
 
@@ -39,10 +39,10 @@ export default function DocsPage() {
           <p className="docs-kicker">01 · Start here</p>
           <h2>Quick start</h2>
           <p>Generative Loaders is a React component library for the waiting states unique to generative products. It requires React 18 or newer and Node 20 or newer.</p>
-          <Code>{`npm install generative-loaders`}</Code>
+          <Code>{`npm install @mamaspace/generative-loaders`}</Code>
           <p>Import the component and the stylesheet once in your app:</p>
-          <Code>{`import { TextLoader } from "generative-loaders";
-import "generative-loaders/styles.css";
+          <Code>{`import { TextLoader } from "@mamaspace/generative-loaders";
+import "@mamaspace/generative-loaders/styles.css";
 
 export function Answer({ text }: { text: string }) {
   return <TextLoader text={text} variant="decode" />;
@@ -57,8 +57,8 @@ export function Answer({ text }: { text: string }) {
           <Code>{`"use client";
 
 import { useState } from "react";
-import { TextLoader } from "generative-loaders";
-import "generative-loaders/styles.css";
+import { TextLoader } from "@mamaspace/generative-loaders";
+import "@mamaspace/generative-loaders/styles.css";
 
 export function StreamingAnswer() {
   const [text, setText] = useState("");
@@ -87,7 +87,7 @@ export function StreamingAnswer() {
           <div className="docs-component-grid">
             <div><span>Text</span><h3>TextLoader</h3><p>For response text that grows over time. Only the newly received suffix animates.</p></div>
             <div><span>Inline</span><h3>InlineLoader</h3><p>For buttons, status rows, and the short wait before any response arrives.</p></div>
-            <div><span>Image</span><h3>ImageLoader</h3><p>For a reserved square frame while an image is being generated.</p></div>
+            <div><span>Image</span><h3>ImageLoader</h3><p>For a reserved frame, in the ratio the result will arrive in, while an image is being generated.</p></div>
           </div>
           <h3>Examples</h3>
           <Code>{`<TextLoader text={streamedText} variant="decode" color="#7c3aed" />
@@ -98,7 +98,9 @@ export function StreamingAnswer() {
 
 <ImageLoader
   variant="tiles"
-  size={192}
+  size={320}
+  ratio="16/9"
+  columns={8}
   radius={24}
   label="Generating product image"
 />`}</Code>
@@ -122,7 +124,9 @@ export function StreamingAnswer() {
           <h3>InlineLoader</h3>
           <p>Requires <code>variant</code>. Also accepts <code>size</code> (default <code>1.15em</code>), <code>color</code> (default <code>currentColor</code>), <code>speed</code>, <code>paused</code>, <code>className</code>, and optional <code>label</code>.</p>
           <h3>ImageLoader</h3>
-          <p>Requires <code>variant</code>. Also accepts <code>size</code> (default <code>10rem</code>), <code>radius</code> (default <code>10%</code>), <code>color</code>, <code>speed</code>, <code>paused</code>, <code>className</code>, and <code>label</code> (default “Generating image”). Numeric size and radius values are treated as pixels.</p>
+          <p>Requires <code>variant</code>. Also accepts <code>size</code> (default <code>10rem</code>), <code>ratio</code> (default <code>1</code>), <code>columns</code>, <code>particles</code>, <code>spread</code>, <code>cellRadius</code>, <code>radius</code> (default <code>10%</code>), <code>color</code>, <code>speed</code>, <code>paused</code>, <code>className</code>, and <code>label</code> (default “Generating image”). Numeric size and radius values are treated as pixels.</p>
+          <p><code>ratio</code> reserves the frame in the shape the generated image will arrive in, written as <code>1.5</code>, <code>&quot;3/2&quot;</code>, or <code>&quot;3 / 2&quot;</code>. <code>size</code> then sets the width and the height follows.</p>
+          <p><code>columns</code> sets the grid density of the <code>tiles</code>, <code>pixel-grid</code>, and <code>resolution</code> reveals; rows are derived from <code>ratio</code> so cells stay square, so eight columns on a 16:9 frame gives an 8 × 5 grid. <code>particles</code> sets the count for <code>diffusion</code> and <code>coalesce</code>, and <code>spread</code> sets how much of the frame a field covers, from <code>0.1</code> to <code>1</code>, for the grids as well as the scattered fields. At <code>1</code> a grid runs edge to edge with no inset, and the outermost particles sit on the frame&apos;s edges, on both axes and at any count. All three clamp to a range that stays animatable. <code>cellRadius</code> shapes a field&apos;s own units, separately from <code>radius</code>, which rounds the frame: the cells of the grid reveals, and the particles of <code>diffusion</code> and <code>coalesce</code>, which ship round at <code>50%</code>. Set <code>0</code> for square; diffusion&apos;s dot hardens from a soft circle into a flat fill as it squares off. Try them in the <Link href="/playground">playground</Link>.</p>
         </section>
 
         <section id="accessibility">
@@ -152,7 +156,7 @@ export function StreamingAnswer() {
           <p className="docs-kicker">07 · Help</p>
           <h2>Common pitfalls</h2>
           <div className="docs-faq">
-            <details open><summary>The loader is unstyled</summary><p>Import <code>generative-loaders/styles.css</code> once in your root layout or application entry file.</p></details>
+            <details open><summary>The loader is unstyled</summary><p>Import <code>@mamaspace/generative-loaders/styles.css</code> once in your root layout or application entry file.</p></details>
             <details><summary>Every update re-animates the full response</summary><p>Append chunks to one string. Replacing earlier text or remounting the component with a changing <code>key</code> resets suffix detection.</p></details>
             <details><summary>The inline status is not announced</summary><p>Add a <code>label</code> when the loader has no adjacent visible status copy. Leave it unset when nearby text already communicates the same activity.</p></details>
             <details><summary>Animation speed behaves unexpectedly</summary><p>Use a finite positive number. Invalid, zero, and negative values safely fall back to <code>1</code>.</p></details>

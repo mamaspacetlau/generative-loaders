@@ -1,4 +1,4 @@
-const repositoryUrl = "https://github.com/kasturikhanke/generative-loaders";
+const repositoryUrl = "https://github.com/mamaspacetlau/generative-loaders";
 
 export function GitHubButton({ compact = false }: { compact?: boolean }) {
   return <a

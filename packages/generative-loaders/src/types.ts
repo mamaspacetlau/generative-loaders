@@ -73,7 +73,18 @@ export type ImageLoaderVariant =
 
 export interface ImageLoaderProps {
   variant: ImageLoaderVariant;
+  /** Frame width. Height follows from `ratio`. */
   size?: number | string;
+  /** Width-to-height ratio of the frame, as `1.5`, `"3/2"`, or `"3 / 2"`. Defaults to a square. */
+  ratio?: number | string;
+  /** Columns in the grid reveals (`tiles`, `pixel-grid`, `resolution`). Rows follow from `ratio` so cells stay square. */
+  columns?: number;
+  /** Particles in the scattered reveals (`diffusion`, `coalesce`). */
+  particles?: number;
+  /** How much of the frame a field spans, from `0.1` to `1`. At `1` a grid runs edge to edge and the outermost particles reach the frame's edges. */
+  spread?: number;
+  /** Shape of a field's own units: the cells of the grid reveals, and the particles of `diffusion` and `coalesce`, which ship round at `"50%"`. Set `0` for square. Numbers are pixels. */
+  cellRadius?: number | string;
   speed?: number;
   color?: string;
   radius?: number | string;
