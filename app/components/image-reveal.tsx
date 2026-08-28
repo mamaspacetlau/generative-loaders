@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type AnimationEvent, type CSSProperties } from "react";
 import type { ImageLoaderVariant } from "@mamaspace/generative-loaders";
 
 // The mosaic reveals hand each cell its own slice of the result: each holds a
@@ -98,6 +98,38 @@ function diffusionField(columns: number, rows: number, seed: number) {
   }));
 }
 
+/**
+ * Marks a cell as landed, the moment its own animation ends.
+ *
+ * A cell still carrying an animated transform is a composited layer of its own, and
+ * the browser rasterises those snapped to whole device pixels. On a frame that does
+ * not start on a whole pixel that nudges each cell a fraction out of place, and they
+ * all drop back at once when the reveal hands over — the warp. Retiring the animation
+ * and stating the final values outright takes the cell off its own layer, so it paints
+ * exactly where the delivered image does. Each cell settles as it lands, spread across
+ * the reveal rather than all at the handoff, so the re-paint has nothing to show.
+ */
+function settleField(event: AnimationEvent<HTMLElement>, animationName: string, onComplete?: () => void) {
+  if (event.animationName !== animationName || !(event.target instanceof HTMLElement) || event.target.tagName !== "I") return;
+
+  event.target.dataset.settled = "true";
+  const field = event.currentTarget;
+  const settled = Number(field.dataset.settledCount ?? 0) + 1;
+  field.dataset.settledCount = String(settled);
+  if (settled === field.childElementCount) {
+    field.dataset.settled = "true";
+    onComplete?.();
+  }
+}
+
+function settleDiffusion(event: AnimationEvent<HTMLElement>, onComplete?: () => void) {
+  settleField(event, "image-resolve-diffusion", onComplete);
+}
+
+function settleTiles(event: AnimationEvent<HTMLElement>, onComplete?: () => void) {
+  settleField(event, "image-resolve-tile", onComplete);
+}
+
 /** Divisions each reveal makes when nothing is passed, matching what shipped. */
 export function revealDefaults(variant: ImageLoaderVariant, ratio = 1) {
   if (variant === "resolution") return { columns: 6, rows: 6 };
@@ -162,7 +194,7 @@ export function revealDuration(variant: ImageLoaderVariant, { columns, rows, bas
  * `diffusion` has no loader grid to inherit and picks a square one from the ratio;
  * `bands` and `raster` divide one axis only, and read `rows`.
  */
-export function ImageReveal({ variant, columns, rows, ratio = 1, seed }: {
+export function ImageReveal({ variant, columns, rows, ratio = 1, seed, onComplete }: {
   variant: ImageLoaderVariant;
   columns?: number;
   rows?: number;
@@ -174,6 +206,8 @@ export function ImageReveal({ variant, columns, rows, ratio = 1, seed }: {
    * recorded capture wants.
    */
   seed?: number;
+  /** Called when a sliced reveal has painted its final cell. */
+  onComplete?: () => void;
 }) {
   // Rolled once per mount rather than per render: the reveal is mid-flight while the
   // parent may still be re-rendering, and a new order would restart the animation.
@@ -185,12 +219,12 @@ export function ImageReveal({ variant, columns, rows, ratio = 1, seed }: {
 
   if (variant === "skeleton") return <span className="image-resolve-preview" />;
   if (variant === "bands") return <span className="image-resolve-bands" style={grid}>{barCells(gridRows, bandStagger).map(({ index, height, top, delay, offset }) => <i key={index} style={{ "--resolve-y": index, "--resolve-height": height, "--resolve-top": top, "--resolve-delay": delay, "--resolve-offset": offset } as CSSProperties} />)}</span>;
-  if (variant === "tiles") return <span className="image-resolve-tiles" style={grid}>{mosaic(gridColumns, gridRows).map(({ index, x, y, ring }) => <i key={index} style={{ "--resolve-x": x, "--resolve-y": y, "--resolve-ring": ring } as CSSProperties} />)}</span>;
+  if (variant === "tiles") return <span className="image-resolve-tiles" style={grid} onAnimationEnd={(event) => settleTiles(event, onComplete)}>{mosaic(gridColumns, gridRows).map(({ index, x, y, ring }) => <i key={index} style={{ "--resolve-x": x, "--resolve-y": y, "--resolve-ring": ring } as CSSProperties} />)}</span>;
   if (variant === "pixel-grid") return <span className="image-resolve-pixel-grid" style={grid}>{mosaic(gridColumns, gridRows).map(({ index, x, y }) => <i key={index} style={{ "--resolve-x": x, "--resolve-y": y, "--resolve-delay": `${(x + y) * .045}s` } as CSSProperties} />)}</span>;
   if (variant === "scan") return <span className="image-resolve-scan"><i /><b /></span>;
   if (variant === "resolution") return <span className="image-resolve-resolution" style={grid}>{mosaic(gridColumns, gridRows).map(({ index, x, y, ring }) => <i key={index} style={{ "--resolve-x": x, "--resolve-y": y, "--resolve-ring": ring } as CSSProperties} />)}</span>;
   if (variant === "coalesce") return <span className="image-resolve-preview" />;
-  if (variant === "diffusion") return <span className="image-resolve-diffusion" style={grid}>{diffusionField(gridColumns, gridRows, seed ?? rolledSeed).map(({ index, x, y, delay }) => <i key={index} style={{ "--resolve-x": x, "--resolve-y": y, "--resolve-delay": `${delay}s` } as CSSProperties} />)}</span>;
+  if (variant === "diffusion") return <span className="image-resolve-diffusion" style={grid} onAnimationEnd={(event) => settleDiffusion(event, onComplete)}>{diffusionField(gridColumns, gridRows, seed ?? rolledSeed).map(({ index, x, y, delay }) => <i key={index} style={{ "--resolve-x": x, "--resolve-y": y, "--resolve-delay": `${delay}s` } as CSSProperties} />)}</span>;
   if (variant === "raster") return <span className="image-resolve-raster" style={grid}>{barCells(gridRows, lineStagger).map(({ index, delay }) => <i key={index} style={{ "--resolve-y": index, "--resolve-delay": delay } as CSSProperties} />)}</span>;
   if (variant === "bloom") return <span className="image-resolve-bloom" />;
   if (variant === "focus") return <span className="image-resolve-focus" />;

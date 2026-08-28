@@ -300,8 +300,14 @@ a { color:inherit; }
 
 .image-resolve-tiles,.image-resolve-pixel-grid { display:grid!important; grid-template-columns:repeat(var(--resolve-columns,4),1fr); grid-template-rows:repeat(var(--resolve-rows,4),1fr); }
 .image-resolve-tiles i,.image-resolve-pixel-grid i { position:relative; width:100%; height:100%; overflow:hidden; opacity:0; animation-delay:var(--resolve-delay); animation-fill-mode:forwards; }
-.image-resolve-tiles i { transform-origin:center; animation-name:image-resolve-tile; animation-duration:calc(var(--resolve-duration) * .66); animation-timing-function:cubic-bezier(.65,0,.35,1); animation-delay:calc(var(--resolve-ring) * var(--resolve-duration) * .16); }
-@keyframes image-resolve-tile { from { opacity:0; transform:scale(.76); } to { opacity:1; transform:scale(1); } }
+/* Tiles window one shared image box, so all slices resolve their origin together.
+   Individual offset copies can round their source pixels in different directions,
+   which makes the image nudge when the delivered image replaces the grid. */
+.image-resolve-tiles i { position:static; overflow:visible; clip-path:inset(12%); animation-name:image-resolve-tile; animation-duration:calc(var(--resolve-duration) * .66); animation-timing-function:cubic-bezier(.65,0,.35,1); animation-delay:calc(var(--resolve-ring) * var(--resolve-duration) * .16); }
+.image-resolve-tiles i::before { left:0; top:0; width:100%; height:100%; }
+@keyframes image-resolve-tile { from { opacity:0; clip-path:inset(12%); } to { opacity:1; clip-path:inset(0); } }
+.image-resolve-tiles[data-settled] i { visibility:hidden; }
+.image-resolve-tiles[data-settled]::after { content:""; position:absolute; inset:0; z-index:1; background:url("/image-loader-sample.png") center/cover; }
 .image-resolve-pixel-grid i { animation-name:image-resolve-pixel; animation-duration:var(--resolve-duration); animation-timing-function:steps(4,end); }
 @keyframes image-resolve-pixel { 0%,12% { opacity:0; transform:translateY(7px) scale(.7); } 64%,100% { opacity:1; transform:translateY(0) scale(1); } }
 
@@ -323,11 +329,44 @@ a { color:inherit; }
 @keyframes image-resolve-coalesce-image { 0%,12% { opacity:.12; filter:blur(14px) saturate(.7); transform:scale(1.045); -webkit-mask-size:7% 7%; mask-size:7% 7%; } 100% { opacity:1; filter:blur(0) saturate(1); transform:scale(1); -webkit-mask-size:230% 230%; mask-size:230% 230%; } }
 
 .image-resolve-diffusion { display:grid!important; grid-template-columns:repeat(var(--resolve-columns,5),1fr); grid-template-rows:repeat(var(--resolve-rows,5),1fr); }
-.image-resolve-diffusion i { position:relative; width:100%; height:100%; overflow:hidden; opacity:0; filter:blur(5px); transform:scale(.72); animation:image-resolve-diffusion calc(var(--resolve-duration) * .82) cubic-bezier(.22,1,.36,1) forwards; animation-delay:var(--resolve-delay); }
-/* Settles a hair past full size and back, so the cell lands on exactly the geometry
-   the delivered <img> has. Holding the 1.01 overshoot to the end left every cell 1%
-   oversized, and the swap to the image popped. */
-@keyframes image-resolve-diffusion { 0%,12% { opacity:0; filter:blur(5px); transform:scale(.72); } 88% { opacity:1; filter:blur(0); transform:scale(1.01); } 100% { opacity:1; filter:blur(0); transform:scale(1); } }
+/* Every cell shares one image box rather than carrying its own.
+   Offsetting a copy per cell makes the browser resolve the image's origin once per
+   cell, as `cellLeft - x * cellWidth`. Whenever the frame does not start on a whole
+   device pixel those answers round differently, so each tile sits up to half a pixel
+   off in its own direction — and they all snap back together at the handoff, which
+   reads as the picture warping. Leaving the cell unpositioned lets the slice resolve
+   against the grid instead, which is already `position:absolute; inset:0` over the
+   frame, so all 28 cells paint the same box at the same place. `clip-path` does the
+   windowing, because `overflow` would not clip a descendant that escapes to an outer
+   containing block. */
+.image-resolve-diffusion i { position:static; width:100%; height:100%; overflow:visible; opacity:0; clip-path:inset(14%); animation:image-resolve-diffusion-window calc(var(--resolve-duration) * .82) cubic-bezier(.22,1,.36,1) forwards; animation-delay:var(--resolve-delay); }
+/* The zoom and blur move onto the slice, since `filter` on the cell would make it a
+   containing block again and pull the box back inside it. Scaling about the cell's
+   own centre, expressed in the shared box's coordinates, keeps the motion identical. */
+.image-resolve-diffusion i::before { left:0; top:0; width:100%; height:100%; transform-origin:calc((var(--resolve-x,0) + .5) / var(--resolve-columns,5) * 100%) calc((var(--resolve-y,0) + .5) / var(--resolve-rows,5) * 100%); filter:blur(5px); transform:scale(.72); animation:image-resolve-diffusion calc(var(--resolve-duration) * .82) cubic-bezier(.22,1,.36,1) forwards; animation-delay:var(--resolve-delay); }
+@keyframes image-resolve-diffusion-window { 0%,12% { opacity:0; clip-path:inset(14%); } 78%,100% { opacity:1; clip-path:inset(0%); } }
+/* Stamped on each cell as it lands. The values match the animation's last frame, so
+   nothing moves; retiring the animation is the point, since that is what takes the
+   cell off a composited layer of its own and back onto the delivered image's pixels. */
+.image-resolve-diffusion i[data-settled] { animation:none; opacity:1; clip-path:inset(0); }
+.image-resolve-diffusion i[data-settled]::before { animation:none; transform:none; filter:none; }
+/* Do not depend on JavaScript's animation-end delivery for the handoff. The final
+   diffusion slice always ends after 82% of the declared duration plus the field's
+   fixed .528s stagger; at that instant a single full-frame paint covers the grid. */
+.image-resolve-diffusion::after { content:""; position:absolute; inset:0; z-index:1; opacity:0; background:url("/image-loader-sample.png") center/cover; animation:image-resolve-diffusion-finish 1ms steps(1,end) forwards; animation-delay:calc(var(--resolve-duration) * .82 + .528s); }
+@keyframes image-resolve-diffusion-finish { to { opacity:1; } }
+/* Once every slice has landed, replace the grid with a single full-frame paint.
+   That removes the clip-edge rasterisation that can briefly make the completed
+   tiles reappear just before the delivered image takes over. */
+.image-resolve-diffusion[data-settled] i { visibility:hidden; }
+/* Lands on exactly the geometry the delivered <img> has, and lands early.
+   A cell that is still zooming disagrees with its neighbours along the edges they
+   share, since its slice is scaled about its own centre. With this easing's long tail
+   a cell creeps through the last percent of its zoom for hundreds of milliseconds,
+   holding those seams open as faint lines well after the reveal reads as finished —
+   the long horizontal ones most visibly. Finishing at 78% and holding closes every
+   seam while opacity carries the rest of the reveal. */
+@keyframes image-resolve-diffusion { 0%,12% { filter:blur(5px); transform:scale(.72); } 78%,100% { filter:blur(0); transform:scale(1); } }
 
 .image-resolve-raster { display:grid!important; grid-template-rows:repeat(var(--resolve-rows,8),1fr); }
 .image-resolve-raster i { position:relative; width:100%; height:100%; overflow:hidden; opacity:0; transform:scaleX(.18); transform-origin:left; animation:image-resolve-raster calc(var(--resolve-duration) * .65) cubic-bezier(.65,0,.35,1) forwards; animation-delay:var(--resolve-delay); }
@@ -620,6 +659,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible 
    driven frame by frame by motion, and a transition would fight those writes. */
 .pg-frame .image-resolve-layer { transition:opacity .3s cubic-bezier(.4,0,.2,1); }
 .pg-frame .image-resolve-layer[data-visible="false"] { opacity:0; }
+/* Diffusion has already settled every slice onto the delivered image's geometry.
+   Blending two separately rasterized copies back together makes their tiny sampling
+   difference look like a nudge, so hand this one off in a single pixel-locked frame. */
+.pg-frame .image-resolve-layer-diffusion[data-visible="false"] { transition:none; }
 .pg-frame-image { display:block; width:100%; height:100%; object-fit:cover; }
 .pg-readout span[data-state="resolving"],
 .pg-readout span[data-state="delivered"] { border-color:var(--ink); color:var(--ink); }

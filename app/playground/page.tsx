@@ -97,6 +97,19 @@ function shippedSpread(variant: ImageLoaderVariant) {
 // The loader and the delivered image share one absolutely positioned box, so the
 // handoff cannot shift layout. That is the whole point of reserving a frame in the
 // ratio the result will arrive in, and it is the thing worth checking per ratio.
+function ResolveLayer({ variant, columns, rows, ratio, duration }: Pick<React.ComponentProps<typeof ImageReveal>, "variant" | "columns" | "rows" | "ratio"> & { duration: number }) {
+  const [complete, setComplete] = useState(false);
+
+  if (complete) return null;
+  return <span
+    className={`image-resolve-layer image-resolve-layer-${variant}`}
+    data-visible="true"
+    role="status"
+    aria-label="Resolving image"
+    style={{ "--resolve-duration": `${duration}s` } as React.CSSProperties}
+  ><ImageReveal variant={variant} columns={columns} rows={rows} ratio={ratio} onComplete={variant === "tiles" || variant === "diffusion" ? () => setComplete(true) : undefined} /></span>;
+}
+
 function Frame({ width, ratio, radius, phase, variant, columns, rows, duration, children }: {
   width: number;
   ratio: number;
@@ -118,13 +131,7 @@ function Frame({ width, ratio, radius, phase, variant, columns, rows, duration, 
         layer out over the image it already drew is what makes the handoff seamless.
         Unmounting it at `delivered` instead drops the frame back to bare background
         for as long as the image takes to fade up, which reads as a flicker. */}
-    {phase !== "loading" && <span
-      className={`image-resolve-layer image-resolve-layer-${variant}`}
-      data-visible={phase === "resolving" ? "true" : "false"}
-      role="status"
-      aria-label="Resolving image"
-      style={{ "--resolve-duration": `${duration}s` } as React.CSSProperties}
-    ><ImageReveal variant={variant} columns={columns} rows={rows} ratio={ratio} /></span>}
+    {phase === "resolving" && <ResolveLayer variant={variant} columns={columns} rows={rows} ratio={ratio} duration={duration} />}
     {/* A plain img on purpose: the point is to compare the reserved box against the
         delivered pixels, and next/image would add its own wrapper and sizing. */}
     {/* Brought up during the reveal, not after it: the reveal layer is opaque, so the

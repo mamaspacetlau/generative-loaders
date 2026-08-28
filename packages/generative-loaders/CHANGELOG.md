@@ -1,14 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - Extended `cellRadius` to the scattered fields, so `diffusion` and `coalesce` particles shape from circles to squares. Diffusion's dot hardens from a soft gradient into a flat fill as it squares off, so the shape reads at every step.
 
 - Added the `coalesce` image loader, which gathers organic fragments into a unified image plane.
 - Added three image-generation loaders: `diffusion`, `raster`, and `bloom`.
 - Smoothed the `shutter` panel loop and aligned its gallery handoff with the generated image.
-
-## 0.1.1
 
 - Added the `count-up` inline loader, which displays every integer from 0 through 100.
 - Reduced the image-loader collection to eight variants.
